@@ -33,24 +33,24 @@ def classify(snaps: dict, extra: dict) -> dict:
 
     stage = None
     if is_bottom:
-        if any(snaps[tf]["macd_state"] in {"B", "GC"} and snaps[tf]["MACD"] <= 0 for tf in TFS):
+        if snaps["monthly"]["K"] <= 30 \
+                and snaps["monthly"]["RSI"] is not None and snaps["monthly"]["RSI"] <= 40 \
+                and snaps["monthly"]["MACD"] <= 0 \
+                and snaps["weekly"]["K"] <= 20 \
+                and snaps["weekly"]["RSI"] is not None and snaps["weekly"]["RSI"] <= 40 \
+                and snaps["weekly"]["kdj_state"] not in {"B", "GC"} \
+                and snaps["daily"]["kdj_state"] in {"B", "IM", "DN"} \
+                and snaps["daily"]["K"] <= 30:
+            # 1단계 바닥포착: 월봉 바닥권 + 주봉 바닥(골든크로스 전) 상태에서
+            # 일봉 L2KDJ B 신호가 나올 때쯤인 종목. (한전KPS 2026-11-26,
+            # 롯데정밀화학 2026-11-23 사례 기준)
+            stage = "step1"
+        elif any(snaps[tf]["macd_state"] in {"B", "GC"} and snaps[tf]["MACD"] <= 0 for tf in TFS):
             stage = "step3"
         elif any(snaps[tf]["kdj_state"] in {"B", "GC"} for tf in TFS) and \
                 (any(snaps[tf]["MACD"] <= 0 for tf in TFS)
                  or any(snaps[tf]["macd_state"] == "IM" and snaps[tf]["MACD"] <= 0 for tf in TFS)):
             stage = "step2"
-        elif snaps["monthly"]["K"] <= 30 \
-                and snaps["monthly"]["RSI"] is not None and snaps["monthly"]["RSI"] <= 40 \
-                and snaps["monthly"]["MACD"] <= 0 \
-                and snaps["weekly"]["K"] <= 20 \
-                and snaps["weekly"]["RSI"] is not None and snaps["weekly"]["RSI"] <= 40 \
-                and snaps["weekly"]["kdj_state"] not in {"B", "GC"}:
-            # 1단계 바닥포착: 월봉이 바닥권(K 30 이하·RSI 40 이하·MACD 0 이하)
-            # 이고 주봉도 바닥(K 20 이하·RSI 40 이하)에서 골든크로스 전인 종목.
-            # 일봉 바닥 신호만으로는 주봉·월봉 하락추세에서 더 내려갈 수 있어
-            # (코오롱인더 2026-05·10 사례) 큰 추세인 월봉을 먼저 본다.
-            # (롯데정밀화학 2026-11-23 사례 기준)
-            stage = "step1"
     elif above_tfs or wm_both_above:
         stage = "above0"
 
