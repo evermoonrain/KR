@@ -65,11 +65,8 @@ export KIWOOM_APP_SECRET=...
 python scanner_kr.py scan --provider kiwoom
 ```
 
-키움 공급자(`stock_scanner/providers.py: KiwoomProvider`)는 ka10081 일봉을
-cont-yn/next-key 연속조회로 5년치까지 수집하고, 호출 간격을 조절한다.
-모의투자 키는 `KIWOOM_MOCK=1`을 함께 설정하면 mockapi 도메인을 쓴다.
-실전 키는 실행 IP가 키움에 등록돼 있어야 토큰이 발급된다.
-실제 키로 검증한 뒤 쓸 것.
+키움 공급자(`stock_scanner/providers.py: KiwoomProvider`)는 실제 키로
+검증하지 못한 코드다. ka10081 응답 필드를 키움 개발자 문서와 대조한 뒤 쓸 것.
 
 ## 패턴 추적 흐름
 
