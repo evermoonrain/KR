@@ -39,14 +39,17 @@ def classify(snaps: dict, extra: dict) -> dict:
                 (any(snaps[tf]["MACD"] <= 0 for tf in TFS)
                  or any(snaps[tf]["macd_state"] == "IM" and snaps[tf]["MACD"] <= 0 for tf in TFS)):
             stage = "step2"
-        elif any(snaps[tf]["K"] <= 20
-                 and snaps[tf]["RSI"] is not None and snaps[tf]["RSI"] <= 35
-                 and snaps[tf]["obv_state"] in {"DN", "IM"}
-                 for tf in ("daily", "weekly")) \
-                and not any(snaps[tf]["kdj_state"] in {"B", "GC"} for tf in TFS):
-            # 1단계 바닥포착: 일봉 또는 주봉에서 L2KDJ K가 0선 근처(20 이하)
-            # 이고 골든크로스 전, RSI 35 이하, OBV가 신호선 아래인 종목.
-            # (KT&G 2026-12-24, FRMI 2026-11 초 사례 기준)
+        elif snaps["monthly"]["K"] <= 30 \
+                and snaps["monthly"]["RSI"] is not None and snaps["monthly"]["RSI"] <= 40 \
+                and snaps["monthly"]["MACD"] <= 0 \
+                and snaps["weekly"]["K"] <= 20 \
+                and snaps["weekly"]["RSI"] is not None and snaps["weekly"]["RSI"] <= 40 \
+                and snaps["weekly"]["kdj_state"] not in {"B", "GC"}:
+            # 1단계 바닥포착: 월봉이 바닥권(K 30 이하·RSI 40 이하·MACD 0 이하)
+            # 이고 주봉도 바닥(K 20 이하·RSI 40 이하)에서 골든크로스 전인 종목.
+            # 일봉 바닥 신호만으로는 주봉·월봉 하락추세에서 더 내려갈 수 있어
+            # (코오롱인더 2026-05·10 사례) 큰 추세인 월봉을 먼저 본다.
+            # (롯데정밀화학 2026-11-23 사례 기준)
             stage = "step1"
     elif above_tfs or wm_both_above:
         stage = "above0"
