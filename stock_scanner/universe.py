@@ -15,13 +15,42 @@ def load_universe(kosdaq_count: int = 100, csv_path: str | None = None) -> tuple
     try:
         return _from_pykrx(kosdaq_count)
     except Exception as e:
+        # pykrx는 KRX 로그인(KRX_ID/KRX_PW)이 필요해질 수 있다.
+        # 실패하면 FinanceDataReader 시총 상위로 근사하고, 그것도 안 되면 CSV.
+        try:
+            items, note = _from_fdr(kosdaq_count)
+            return items, f"{note} (pykrx 실패: {e})"
+        except Exception:
+            pass
         path = csv_path or os.path.join(os.path.dirname(__file__), "..", "universe.csv")
         if os.path.exists(path):
             return _from_csv(path), f"universe.csv 파일 (pykrx 실패: {e})"
         raise RuntimeError(
             f"유니버스를 가져오지 못했습니다 (pykrx: {e}). "
-            "pykrx를 설치하거나 universe.csv를 준비하세요."
+            "KRX_ID/KRX_PW 환경변수를 설정하거나 universe.csv를 준비하세요."
         ) from e
+
+
+def _from_fdr(kosdaq_count: int) -> tuple[list[dict], str]:
+    """FinanceDataReader 상장 목록에서 시총 상위 종목으로 근사한다.
+
+    실제 지수 구성종목이 아니므로 결과물에 근사임을 명시한다.
+    우선주(종목코드 끝자리 0이 아님)는 제외한다.
+    """
+    import FinanceDataReader as fdr
+    items = []
+    for market, count in (("KOSPI", 200), ("KOSDAQ", kosdaq_count)):
+        listing = fdr.StockListing(market)
+        listing["Code"] = listing["Code"].astype(str).str.zfill(6)
+        listing = listing[listing["Code"].str.endswith("0")]
+        top = listing.sort_values("Marcap", ascending=False).head(count)
+        if len(top) < count * 0.8:
+            raise RuntimeError(f"{market} 종목 수 이상: {len(top)}")
+        items += [{"code": r["Code"], "name": str(r["Name"]), "market": market}
+                  for _, r in top.iterrows()]
+    note = (f"코스피 시총 상위 200개 + 코스닥 시총 상위 {kosdaq_count}개 "
+            "(FinanceDataReader 기준 근사, 실제 지수 구성종목 아님)")
+    return items, note
 
 
 def _from_pykrx(kosdaq_count: int) -> tuple[list[dict], str]:
