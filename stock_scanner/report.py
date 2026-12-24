@@ -2,7 +2,7 @@
 from __future__ import annotations
 import pandas as pd
 
-STAGE_LABEL = {"step1": "1단계 바닥포착", "step2": "2단계 KDJ출발",
+STAGE_LABEL = {"step0": "0단계 바닥", "step1": "1단계 바닥포착", "step2": "2단계 KDJ출발",
                "step3": "3단계 MACD확인", "above0": "0선 위", None: "미분류"}
 
 

@@ -45,6 +45,14 @@ def classify(snaps: dict, extra: dict) -> dict:
             # 일봉 L2KDJ B 신호가 나올 때쯤인 종목. (한전KPS 2026-11-26,
             # 롯데정밀화학 2026-11-23 사례 기준)
             stage = "step1"
+        elif snaps["monthly"]["K"] <= 30 \
+                and snaps["monthly"]["RSI"] is not None and snaps["monthly"]["RSI"] <= 40 \
+                and snaps["monthly"]["MACD"] <= 0 \
+                and snaps["weekly"]["K"] <= 20 \
+                and snaps["weekly"]["RSI"] is not None and snaps["weekly"]["RSI"] <= 40 \
+                and snaps["weekly"]["kdj_state"] not in {"B", "GC"}:
+            # 0단계 바닥: 월봉·주봉 바닥권이지만 일봉이 이미 출발한 종목.
+            stage = "step0"
         elif any(snaps[tf]["macd_state"] in {"B", "GC"} and snaps[tf]["MACD"] <= 0 for tf in TFS):
             stage = "step3"
         elif any(snaps[tf]["kdj_state"] in {"B", "GC"} for tf in TFS) and \
