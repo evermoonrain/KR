@@ -39,13 +39,14 @@ def classify(snaps: dict, extra: dict) -> dict:
                 (any(snaps[tf]["MACD"] <= 0 for tf in TFS)
                  or any(snaps[tf]["macd_state"] == "IM" and snaps[tf]["MACD"] <= 0 for tf in TFS)):
             stage = "step2"
-        elif (any(snaps[tf]["kdj_state"] == "IM" for tf in TFS)
-                or any(snaps[tf]["macd_state"] == "IM" and snaps[tf]["MACD"] <= 0 for tf in TFS)
-                or extra.get("volume_ratio", 0) >= 1.3) \
-                and not any(snaps[tf]["kdj_state"] in {"B", "GC"} for tf in TFS) \
-                and snaps["daily"]["K"] < 50 and snaps["weekly"]["K"] < 50:
-            # 1단계는 L2KDJ 골든크로스 전 종목만. 일봉·주봉 K가 이미
-            # 50 이상이면 바닥을 지난 것으로 보고 1단계에서 제외한다.
+        elif any(snaps[tf]["K"] <= 20
+                 and snaps[tf]["RSI"] is not None and snaps[tf]["RSI"] <= 35
+                 and snaps[tf]["obv_state"] in {"DN", "IM"}
+                 for tf in ("daily", "weekly")) \
+                and not any(snaps[tf]["kdj_state"] in {"B", "GC"} for tf in TFS):
+            # 1단계 바닥포착: 일봉 또는 주봉에서 L2KDJ K가 0선 근처(20 이하)
+            # 이고 골든크로스 전, RSI 35 이하, OBV가 신호선 아래인 종목.
+            # (KT&G 2026-12-24, FRMI 2026-11 초 사례 기준)
             stage = "step1"
     elif above_tfs or wm_both_above:
         stage = "above0"
