@@ -1,0 +1,64 @@
+name: 한국 주식 스캐너
+
+# 한국장 마감(15:30 KST) 뒤 16:10 KST에 실행해 다음 거래일 장 시작 전에 확인한다.
+# GitHub Actions cron은 UTC 기준: 16:10 KST = 07:10 UTC, 월~금.
+on:
+  schedule:
+    - cron: "10 7 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "데이터 공급자"
+        type: choice
+        options: [kiwoom, yfinance]
+        default: kiwoom
+      limit:
+        description: "테스트용 종목 수 제한 (0=전 종목)"
+        type: string
+        default: "0"
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 의존성 설치
+        run: pip install -r requirements.txt
+
+      # 패턴 추적 DB를 실행 간에 이어받는다 (없으면 새로 시작)
+      - name: 추적 DB 캐시 복원
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: tracking-db-${{ github.run_id }}
+          restore-keys: tracking-db-
+
+      - name: 스캔 실행
+        env:
+          KIWOOM_APP_KEY: ${{ secrets.KIWOOM_APP_KEY }}
+          KIWOOM_APP_SECRET: ${{ secrets.KIWOOM_APP_SECRET }}
+        run: |
+          PROVIDER="${{ inputs.provider || 'kiwoom' }}"
+          LIMIT="${{ inputs.limit || '0' }}"
+          if [ "$LIMIT" != "0" ]; then
+            python scanner_kr.py scan --provider "$PROVIDER" --limit "$LIMIT"
+          else
+            python scanner_kr.py scan --provider "$PROVIDER"
+          fi
+
+      - name: 결과 보고서 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kr-scanner-report
+          path: |
+            output/*.xlsx
+            data/tracking.db
+          if-no-files-found: ignore
+          retention-days: 30
