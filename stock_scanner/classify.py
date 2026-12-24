@@ -31,35 +31,20 @@ def classify(snaps: dict, extra: dict) -> dict:
         or (any(snaps[tf]["K"] < 42 for tf in TFS) and any(snaps[tf]["MACD"] <= 0 for tf in TFS))
     )
 
-    stage = None
-    if is_bottom:
-        if snaps["monthly"]["K"] <= 30 \
-                and snaps["monthly"]["RSI"] is not None and snaps["monthly"]["RSI"] <= 40 \
-                and snaps["monthly"]["MACD"] <= 0 \
-                and snaps["weekly"]["K"] <= 20 \
-                and snaps["weekly"]["RSI"] is not None and snaps["weekly"]["RSI"] <= 40 \
-                and snaps["weekly"]["kdj_state"] not in {"B", "GC"} \
-                and snaps["daily"]["kdj_state"] in {"IM", "DN"} \
-                and snaps["daily"]["K"] <= 30:
-            # 1단계 바닥포착: 월봉 바닥권 + 주봉 바닥(골든크로스 전) 상태에서
-            # 일봉 L2KDJ B 신호가 나올 때쯤인 종목. (한전KPS 2026-11-26,
-            # 롯데정밀화학 2026-11-23 사례 기준)
-            stage = "step1"
-        elif snaps["monthly"]["K"] <= 30 \
-                and snaps["monthly"]["RSI"] is not None and snaps["monthly"]["RSI"] <= 40 \
-                and snaps["monthly"]["MACD"] <= 0 \
-                and snaps["weekly"]["K"] <= 20 \
-                and snaps["weekly"]["RSI"] is not None and snaps["weekly"]["RSI"] <= 40 \
-                and snaps["weekly"]["kdj_state"] not in {"B", "GC"}:
-            # 0단계 바닥: 월봉·주봉 바닥권이지만 일봉이 이미 출발한 종목.
-            stage = "step0"
-        elif any(snaps[tf]["macd_state"] in {"B", "GC"} and snaps[tf]["MACD"] <= 0 for tf in TFS):
-            stage = "step3"
-        elif snaps["daily"]["kdj_state"] in {"B", "GC"}:
-            # 2단계 KDJ출발: 일봉 L2KDJ 골든크로스 발생.
-            stage = "step2"
-    elif above_tfs or wm_both_above:
+    # 단계: 0단계 바닥(L2KDJ 20 이하·MACD 0 이하·둘 다 골든크로스 전)
+    # -> 1단계(L2KDJ 골든크로스) -> 2단계(MACD 골든크로스) -> 0선 위.
+    # RSI·OBV는 단계 조건이 아니라 점수에만 반영한다.
+    d = snaps["daily"]
+    if d["MACD"] > 0:
         stage = "above0"
+    elif d["macd_state"] in {"B", "GC"}:
+        stage = "step2"
+    elif d["kdj_state"] in {"B", "GC"}:
+        stage = "step1"
+    elif d["K"] <= 20 and d["MACD"] <= 0:
+        stage = "step0"
+    else:
+        stage = None
 
     score, reasons = _score(snaps, extra, stage, ref_k, below_tfs)
     return {"stage": stage, "score": score, "score_reasons": reasons,
