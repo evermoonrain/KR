@@ -39,7 +39,7 @@ def classify(snaps: dict, extra: dict) -> dict:
                 and snaps["weekly"]["K"] <= 20 \
                 and snaps["weekly"]["RSI"] is not None and snaps["weekly"]["RSI"] <= 40 \
                 and snaps["weekly"]["kdj_state"] not in {"B", "GC"} \
-                and snaps["daily"]["kdj_state"] in {"B", "IM", "DN"} \
+                and snaps["daily"]["kdj_state"] in {"IM", "DN"} \
                 and snaps["daily"]["K"] <= 30:
             # 1단계 바닥포착: 월봉 바닥권 + 주봉 바닥(골든크로스 전) 상태에서
             # 일봉 L2KDJ B 신호가 나올 때쯤인 종목. (한전KPS 2026-11-26,
@@ -55,9 +55,8 @@ def classify(snaps: dict, extra: dict) -> dict:
             stage = "step0"
         elif any(snaps[tf]["macd_state"] in {"B", "GC"} and snaps[tf]["MACD"] <= 0 for tf in TFS):
             stage = "step3"
-        elif any(snaps[tf]["kdj_state"] in {"B", "GC"} for tf in TFS) and \
-                (any(snaps[tf]["MACD"] <= 0 for tf in TFS)
-                 or any(snaps[tf]["macd_state"] == "IM" and snaps[tf]["MACD"] <= 0 for tf in TFS)):
+        elif snaps["daily"]["kdj_state"] in {"B", "GC"}:
+            # 2단계 KDJ출발: 일봉 L2KDJ 골든크로스 발생.
             stage = "step2"
     elif above_tfs or wm_both_above:
         stage = "above0"
